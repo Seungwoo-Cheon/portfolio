@@ -2,40 +2,41 @@
 
 Media Data Science · Pusan National University · Expected graduation February 2027
 
-In Busan, I studied how steep streets affect access to services. In Japan, I designed a tool for grocers setting prices before closing. In both projects, I wanted people to see what would change a recommendation.
+I work on decisions that depend on how data reaches people, from planners comparing steep streets in Busan to grocers pricing meals before closing.
 
-## [Sanmandi Maps](sanmandi/README.md) · What does a road name hide?
+## [Sanmandi Maps](sanmandi/README.md) · Can planners trust a road name?
 
-Two districts in Busan shared a road name. Pooling their records gave both the same estimate for the share of addresses without a residential keyword. A new check showed how much that average concealed.
+As lead author, I integrated road, terrain and transit data to compare access to services across **14,820 street segments** in three Busan districts.
 
-| Grouped by road name | District A | District B |
-| ---: | ---: | ---: |
-| 50.0% | 3.7% | 96.3% |
+I revisited one step in the analysis. Matching on both district and road name changed a building-use indicator for **90 of 1,897 road rows** in the study area. **Four more lost their match.** I would check those four against the official road register first. Treating missing values as zero would make those roads look entirely residential.
 
-As lead author, I prepared the road data and evaluated mobility barriers. This Python extract reproduces the original building-use indicator across 8,352 road rows. The new audit identifies which matches need a second look.
+[See the district comparison](sanmandi/README.md) · [Python audit](sanmandi/audit.py) · [Tests](sanmandi/test_building_use.py)
 
-[See the two-district comparison](sanmandi/README.md) · [Python](sanmandi/building_use.py) · [Audit](sanmandi/audit.py)
+## [Nebishiru · ネビシル](nebishiru/README.md) · Which price should a grocer approve?
 
-## [Nebishiru · ネビシル](nebishiru/README.md) · What price goes on the shelf?
+I led sales modeling and designed the price review flow for Japanese supermarkets. The prototype showed **1.0 hour** to closing in two cases with different prices for the same ¥600 meal.
 
-A grocer has five meals left at ¥600 each. The store prototype drops the suggested price from **¥330 to ¥240** as the clock moves from 61 to 60 minutes before closing. Would that change justify relabeling the food?
+| Time to close | Stock | Suggested discount | Shelf price |
+| --- | ---: | ---: | ---: |
+| 61 minutes | 5 | 45% | ¥330 |
+| 60 minutes | 5 | 60% | ¥240 |
 
-I led the project and designed the price review flow. The Swift excerpt shows how the app uses time and stock levels to suggest a discount and a final price. It also fixes a one-yen rounding error.
+The Swift example shows the exact time, discount and price together using the dashboard’s six rules. In a separate analysis, I used LightGBM to predict sale probability at different discounts.
 
-[Inspect the pricing rules](nebishiru/README.md) · [Swift](nebishiru/Markdown.swift)
+[Review the pricing decision](nebishiru/README.md) · [Swift replay and checks](nebishiru/Markdown.swift)
 
-## TemPad and KBO-BAT
+## Two shorter examples
 
-| Project | What the code checks | Source |
+I led product planning and data analysis on both projects.
+
+| Project | Decision | Code |
 | --- | --- | --- |
-| [TemPad](tempad/README.md) | When contact is lost, how should a chart show the gap? | [JavaScript](tempad/history.mjs) |
-| [KBO-BAT](kbo-bat/README.md) | When should repeated motion readings count as one shake? | [Swift](kbo-bat/ShakeReplay.swift) |
+| [LG TemPad](tempad/README.md) | What should a caregiver see when the signal drops? | [JavaScript](tempad/history.mjs) |
+| [KBO-BAT](kbo-bat/README.md) | When do two acceleration peaks count as one gesture? | [Swift](kbo-bat/ShakeReplay.swift) |
 
-I led product planning and data analysis for both projects. Each folder includes a short replay or test using simulated inputs.
+## Run the examples
 
-## Run a case
-
-Each case runs independently. Use Python 3.9+, Swift or Node.js 18+ for the corresponding example. No additional packages are required.
+Run any example from the repository root with Python 3.9+, Swift or Node.js 18+. Each uses only its standard library.
 
 ```sh
 python3 sanmandi/building_use.py
@@ -45,4 +46,4 @@ node --test tempad/history.test.mjs
 swift kbo-bat/ShakeReplay.swift
 ```
 
-These are edited excerpts from existing projects. The Sanmandi example uses anonymized counts. AI assisted with the code cleanup, follow-up analysis, documentation and tests.
+These are edited excerpts from my projects. Each case describes the original work and the checks added here. AI assisted with refactoring, follow-up analysis, documentation and tests.
