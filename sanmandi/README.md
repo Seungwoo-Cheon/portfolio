@@ -1,64 +1,49 @@
-# Sanmandi Maps · One road name, two districts
+# Sanmandi Maps · Checking road names before comparing neighborhoods
 
-Two districts in Busan each had 27 address records under the same road
-name. Grouping by name gave both districts the same building-use indicator.
-Separating the records revealed a difference worth checking before comparing
-neighborhoods.
+I led data preparation and statistical analysis for a study of hillside mobility in Busan. I compared 14,820 street segments, shortlisted ten routes and proposed lifts or monorails at five sites. This example checks one input to the road table.
 
-| Group | Records without a residential keyword | Share |
+## What I would flag for a planner
+
+**Four road rows in the study area lose their match when district is required.** In each case, the name appears in the address data only outside that district. I would check the official road segment register and the location of each road before using the indicator. A street can cross a district boundary.
+
+For the 90 rows with different estimates, I would compare the two estimates side by side. If a site comparison depends on which one I use, I would hold that recommendation for review.
+
+## What the Python audit measures
+
+The [Python calculation](building_use.py) measures the share of nonblank building-use labels that contain **no residential keyword**. A school and an unknown nonempty label both count toward that share. It cannot measure commercial floor space. A zero means every observed label contained a residential keyword. A missing value means there was no usable match.
+
+I reran the calculation on 382,826 Busan road-name address records. Grouping by road name reproduced all 8,352 saved road-table values, including missing entries. The [follow-up audit](audit.py) adds district to the key and compares values at four decimal places.
+
+| Result | All Busan | Three study districts |
 | --- | ---: | ---: |
-| Both districts combined | 27 of 54 | 50.00% |
+| Unchanged | 7,701 | 1,778 |
+| Changed | 339 | 90 |
+| Lost a match | 28 | 4 |
+| Missing in both | 284 | 25 |
+| **Road rows** | **8,352** | **1,897** |
+
+The right column is a subset of the left. It covers Busanjin-gu, Dong-gu and Seo-gu. Both columns use the same citywide address pool. The 14,820 segments belong to the separate analysis of travel conditions.
+
+## Try one shared name
+
+I selected a clear example from outside the three study districts. The [anonymized counts](example.csv) show why a single citywide average can hide local differences.
+
+| Group | Labels without a residential keyword | Share |
+| --- | ---: | ---: |
 | District A | 1 of 27 | 3.70% |
 | District B | 26 of 27 | 96.30% |
+| Both together | 27 of 54 | 50.00% |
 
-[These counts](example.csv) come from the archived study inputs. Road and
-district names are withheld. This is one deliberately selected example.
-
-## Original analysis
-
-As lead author, I prepared road data for a study of hillside mobility.
-The original Python script assigned 0 to use labels containing a Korean
-residential keyword and 1 to any other nonempty label. It averaged those
-flags by road name and joined the results to the road table.
-
-The [refactored script](building_use.py) keeps that rule, removes a redundant
-keyword list and uses the Python standard library. A school or an unfamiliar
-nonempty label also receives a 1. The indicator cannot tell us how much
-commercial floor space a road has.
-
-## New check on the archived inputs
-
-A rerun on **382,826 address records** matched
-the saved indicator across all **8,352 road rows**, including 284 missing
-values. These counts describe this preprocessing step. The map and the
-route analysis use different units.
-
-The [audit](audit.py) then added district to the matching key. Across the
-8,352 road rows, the results were as follows.
-
-| Change from the original join | Road rows |
-| --- | ---: |
-| Same value to four decimal places | 7,701 |
-| Different value to four decimal places | 339 |
-| Lost a match | 28 |
-| Unmatched in both versions | 284 |
-
-I would prioritize the 28 lost matches for a check against the road
-register. A road can cross a district boundary, so a difference alone
-cannot establish which assignment is correct.
-
-## Run the case
-
-From the repository root, use Python 3.9 or later. The first command
-replays the two-district example and the second runs the tests.
+Run the example and [tests](test_building_use.py) from the repository root with Python 3.9+.
 
 ```sh
 python3 sanmandi/building_use.py
 python3 -m unittest discover -s sanmandi
 ```
 
-The full audit requires the original UTF-8 inputs, which are excluded here.
-For a compatible local extract, run
-`python3 sanmandi/audit.py addresses.csv roads.csv`. The address columns
-are `시군구`, `도로명` and `건축물용도`. The road columns are `시군구명`,
-`도로명` and `건물용도비`. The audit only prints counts.
+The public example uses only these two sets of counts. The full audit requires two local UTF-8 CSV files. The address file needs `시군구`, `도로명` and `건축물용도`. The road file needs `시군구명`, `도로명` and `건물용도비`. Both commands print counts only.
+
+```sh
+python3 sanmandi/audit.py addresses.csv roads.csv
+python3 sanmandi/audit.py addresses.csv roads.csv --study-area
+```
