@@ -7,11 +7,9 @@ I worked on KBO-BAT as project manager and data analyst. The iOS
 prototype used phone motion for fan engagement. I kept that signal out of
 the proposed inspection criteria for rental light sticks.
 
-[ShakeReplay.swift](ShakeReplay.swift) preserves the prototype’s
-`PhoneShakeDetector` and adds a standalone replay. The app requested
-30 motion updates per second and calculated the magnitude of the phone’s
-acceleration with gravity removed. This replay feeds the detector synthetic
-magnitudes from the app’s test suite, without a phone or a connected light stick.
+The app requested 30 motion updates per second and measured acceleration
+with gravity removed. [ShakeReplay.swift](ShakeReplay.swift) replays eight
+synthetic readings from the original iOS tests. Only **two shakes** count.
 
 | Time (s) | Magnitude (g) | Counter decision |
 | --- | --- | --- |
@@ -24,9 +22,16 @@ magnitudes from the app’s test suite, without a phone or a connected light sti
 | 2.4 | 1.4 | Ignore it. Only 200 ms of the 450 ms waiting period have elapsed. |
 | 3.0 | NaN | Skip the invalid reading. |
 
+## What changed in the replay
+
+The original detector could reject a peak at 1.45 seconds after counting
+one at 1.00. Floating-point subtraction puts that interval just below
+450 ms. The replay rounds each timestamp to the nearest nanosecond before
+subtracting. It also skips negative magnitudes and duplicate or out-of-order
+timestamps so they cannot reset the detector.
+
 The waiting period limits double counting but can miss rapid, distinct
-shakes. These checks verify the rule on simulated inputs. Measuring accuracy
-would require recordings with independently labeled gestures.
+shakes. Measuring accuracy would require independently labeled gestures.
 
 ## Replay and test
 
@@ -38,5 +43,5 @@ swift kbo-bat/ShakeReplay.swift
 
 ```text
 Samples: 8 | Shakes: 2 | Accepted times (s): [1.0, 2.2]
-5 checks passed
+9 checks passed
 ```

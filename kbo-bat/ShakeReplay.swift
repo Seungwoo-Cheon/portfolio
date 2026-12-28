@@ -1,12 +1,21 @@
 struct PhoneShakeDetector {
     private var armed = true
-    private var lastShake = -Double.infinity
+    private var lastSampleNs: Int64 = -1
+    private var lastShakeNs: Int64?
+
     mutating func consume(magnitude: Double, timestamp: Double) -> Bool {
-        guard magnitude.isFinite, timestamp.isFinite else { return false }
-        if magnitude < 0.3 { armed = true }
-        guard armed, magnitude >= 1.15, timestamp - lastShake >= 0.45 else { return false }
+        // Round each timestamp once. Subtracting 1.0 from 1.45 in seconds
+        // can otherwise put a shake just below the 450 ms threshold.
+        guard magnitude.isFinite, magnitude >= 0, timestamp >= 0,
+              let nowNs = Int64(exactly: (timestamp * 1_000_000_000).rounded()),
+              nowNs > lastSampleNs else { return false }
+        lastSampleNs = nowNs
+
+        if magnitude < 0.30 { armed = true }
+        guard armed, magnitude >= 1.15 else { return false }
+        if let previous = lastShakeNs, nowNs - previous < 450_000_000 { return false }
         armed = false
-        lastShake = timestamp
+        lastShakeNs = nowNs
         return true
     }
 }
@@ -36,4 +45,12 @@ precondition(acceptedTimes([(0, 2), (0.1, 0.29), (0.44, 2), (0.45, 2)]) == [0, 0
              "Rearmed detector must still wait 450 ms")
 precondition(acceptedTimes([(0, 2), (.nan, 0), (1, 2), (2, 0), (3, .infinity)]) == [0],
              "Invalid samples must neither rearm nor trigger the detector")
-print("5 checks passed")
+precondition(acceptedTimes([(1, 2), (1.1, 0), (1.449999, 2), (1.45, 2)]) == [1, 1.45],
+             "Count exactly 450 ms after a nonzero start, but not a microsecond earlier")
+precondition(acceptedTimes([(1, 2), (1.1, -1), (2, 2)]) == [1],
+             "A negative magnitude cannot rearm the detector")
+precondition(acceptedTimes([(1, 2), (1.3, 2), (1.2, 0), (2, 2)]) == [1],
+             "A late reading cannot rearm the detector")
+precondition(acceptedTimes([(1, 2), (1, 0), (2, 2)]) == [1],
+             "A duplicate timestamp cannot rearm the detector")
+print("9 checks passed")
