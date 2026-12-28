@@ -1,18 +1,19 @@
-# TemPad · Reading gaps in a temperature chart
+# LG TemPad · Reading gaps in a temperature chart
 
-When a user moves the cursor over a gap, should the chart show the next
-available reading? In the TemPad web prototype, a recorded loss of contact
-clears the cursor immediately. The next value stays hidden until its timestamp.
+With readings at 0 and 100 seconds, the original chart broke the line
+between them. At 51 seconds the cursor could already show the value from
+second 100. The [revised lookup](history.mjs) keeps the earlier reading
+through second 75, then leaves the cursor blank until the next reading.
 
-[history.mjs](history.mjs) extracts the history logic from version 9 of the
-web simulation. The original prototype generated its readings in
-JavaScript. This extract separates the data functions from the browser UI
-and adds [tests](history.test.mjs) with small simulated inputs.
+I designed the caregiver view to distinguish changes in readings from
+connection problems. This extract comes from version 9 of the web
+simulation. The [tests](history.test.mjs) use simulated readings to check
+the chart logic. Alert detection is a separate part of the project.
 
 | Input | What the chart does |
 | --- | --- |
 | Contact ends, or either reading is missing | Retain the event, break the line and show a gap until a valid reading arrives. |
-| More than 75 seconds pass between samples | Start a new line segment. A cursor lookup requires a preceding valid reading within 75 seconds. |
+| Consecutive valid readings are at most 75 seconds apart | Show the closer reading. On a tie, keep the earlier one. |
 | Sampling frequency changes | Average each minute separately, then give every observed minute equal weight. |
 
 For example, two values of 36 and 37 in the first minute average to 36.5.
@@ -28,5 +29,6 @@ node --test tempad/history.test.mjs
 ```
 
 The functions take time-ordered records with millisecond timestamps in
-`date`, a `contact` flag, and numeric `head` and `torso` values. Pass a
-preselected time window to `minuteMean` and choose either region.
+`date`, a `contact` flag, and `head` and `torso` values. Both values must
+be finite for a reading to count. The revised `minuteMean` accepts only
+`head` or `torso` so a timestamp cannot be averaged by mistake.

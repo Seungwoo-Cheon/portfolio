@@ -9,6 +9,7 @@ const at = (seconds, change = {}) => ({
 
 test('both readings must be finite and explicit loss of contact overrides numbers', () => {
   assert.equal(validSample(at(0)), true);
+  assert.equal(validSample(at(NaN)), false);
   assert.equal(validSample(at(0, { contact: false })), false);
   assert.equal(validSample(at(0, { head: null })), false);
   assert.equal(validSample(at(0, { torso: NaN })), false);
@@ -37,6 +38,18 @@ test('without an explicit gap the previous sample expires after 75 seconds', () 
   assert.equal(readingAt([records[0]], 75_000), records[0]);
 });
 
+test('the cursor never jumps forward across a break in the plotted line', () => {
+  const records = [at(0), at(100)];
+  assert.equal(readingAt(records, 51_000), records[0]);
+  assert.equal(readingAt(records, 75_000), records[0]);
+  assert.equal(readingAt(records, 75_001), null);
+  assert.equal(readingAt(records, 99_999), null);
+  assert.equal(readingAt(records, 100_000), records[1]);
+  // Exactly 75 seconds between samples still makes one continuous line.
+  const continuous = [at(0), at(75)];
+  assert.equal(readingAt(continuous, 51_000), continuous[1]);
+});
+
 test('the cursor picks the closer sample and breaks ties toward the earlier one', () => {
   const records = [at(0), at(10)];
   assert.equal(readingAt(records, -1), null);
@@ -56,4 +69,9 @@ test('two samples in one minute carry the same total weight as one in the next',
 test('empty windows and windows without usable samples have no mean', () => {
   assert.ok(Number.isNaN(minuteMean([])));
   assert.ok(Number.isNaN(minuteMean([at(0, { head: null })])));
+});
+
+test('a timestamp or contact flag cannot be averaged as a temperature', () => {
+  assert.throws(() => minuteMean([at(10)], 'date'), RangeError);
+  assert.throws(() => minuteMean([at(10)], 'contact'), RangeError);
 });

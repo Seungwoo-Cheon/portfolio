@@ -2,7 +2,8 @@
 const MAX_AGE_MS = 75_000;
 
 export function validSample(sample) {
-  return sample?.contact !== false &&
+  return Number.isFinite(sample?.date) &&
+    sample.contact !== false &&
     Number.isFinite(sample?.head) &&
     Number.isFinite(sample?.torso);
 }
@@ -38,8 +39,9 @@ export function readingAt(records, date) {
 
   // Explicit gaps take effect immediately, even beside a valid future reading.
   if (!validSample(before) || date - before.date > MAX_AGE_MS) return null;
-  if (validSample(after) && after.date - date < date - before.date) return after;
-  return before;
+  // Only snap forward when the two readings share a chart segment.
+  if (!validSample(after) || after.date - before.date > MAX_AGE_MS) return before;
+  return after.date - date < date - before.date ? after : before;
 }
 
 const average = values => values.length
@@ -48,6 +50,9 @@ const average = values => values.length
 
 // Extracted from historyData for a preselected window and a single region.
 export function minuteMean(records, region = 'torso') {
+  if (region !== 'head' && region !== 'torso') {
+    throw new RangeError('Choose head or torso');
+  }
   const minutes = new Map();
   for (const sample of records) {
     if (!validSample(sample)) continue;
