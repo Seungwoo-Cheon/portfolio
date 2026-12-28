@@ -1,14 +1,22 @@
 # Nebishiru · A price a grocer can check
 
-A prepared meal normally costs ¥600. With 61 minutes to closing and five
-units left, the store dashboard suggests **45% off, or ¥330**. One minute
-later the same stock triggers **60% off, or ¥240**. Staff can see the
-size of the price change before applying it.
+A manager has five prepared meals left at ¥600 each. In two separate reviews, the iOS prototype showed **1.0 hour to closing**. One review suggested ¥330 per meal, the other ¥240. How could the manager tell which price to approve?
 
-As project lead and data analyst, I designed the price review flow.
-This [Swift extract](Markdown.swift) isolates the time and inventory rules
-in the iOS prototype. The separate sales model and profit simulation are
-outside this code sample.
+## Reproduce the decision
+
+The dashboard read the time when the screen opened and rounded hours to one decimal place for display. Its pricing rule used the full minute count. The rainy-day demo also gave staff a fixed explanation recommending 50% off, even when the offer differed.
+
+The [Swift replay](Markdown.swift) generates the explanation and ticket price from one calculation. Run it from the repository root.
+
+```sh
+swift nebishiru/Markdown.swift
+```
+
+```text
+61 min to close | 5 left | 45% off | ¥330
+60 min to close | 5 left | 60% off | ¥240
+All pricing checks passed
+```
 
 | Minutes to closing | 1–4 units | 5 or more units |
 | --- | ---: | ---: |
@@ -16,25 +24,16 @@ outside this code sample.
 | 61–150 | 35% off | 45% off |
 | 0–60 | 50% off | 60% off |
 
-## What changed in the extract
+The replay keeps all six rates. It rounds down once in whole yen, correcting a case where 30% off ¥350 produced ¥244 instead of ¥245. It withholds an offer for a zero-yen ticket, invalid price, empty stock or negative time.
 
-The original screen combined pricing, promotion copy and UI state. This
-version takes three explicit inputs and returns the rate and ticket price
-together. It skips sold-out items, invalid prices and negative time.
+## Is the lower price worth it?
 
-The original floating-point formula could display ¥244 after a 30% discount
-on ¥350. Multiplying by 70 before dividing by 100 gives **¥245** and still
-rounds fractional yen down. The six discount rates are unchanged.
+Suppose the manager could sell four meals at ¥330. That brings in ¥1,320. Selling all five at ¥240 brings in ¥1,200. With the same inventory cost, avoiding one disposal would have to save **more than ¥120 plus relabeling labor** for the deeper discount to pay off. This example assumes no other costs change.
 
-## Run the checks
+I led the separate sales analysis using point-of-sale data from three supermarkets. I used LightGBM to estimate sale probability and compared expected profit against a flat 30% discount in simulation. The code here covers the prototype’s review screen only.
 
-From the repository root, use Swift to replay the same meal at both time
-boundaries. The checks also cover the one-yen discrepancy and invalid inputs.
+## What I would test in a store
 
-```sh
-swift nebishiru/Markdown.swift
-```
+I would ask the closing manager to recount stock and refresh the time before approving a price. I would record whether staff accepted, edited or rejected each offer and why. Repeated overrides near 60 minutes would be a reason to revisit the cutoff with staff.
 
-Before a store pilot, I would ask a closing manager whether the ¥90 price
-step is worth relabeling. I would track overrides around the cutoff and
-compare waste and realized margin on comparable shifts.
+For a pilot, I would compare similar shifts by store, weekday and product. I would report how often staff reviewed eligible items alongside margin after waste and labor costs.

@@ -1,20 +1,31 @@
-struct Markdown: Equatable {
+struct Markdown {
+    let minutesLeft: Int
+    let quantity: Int
     let percent: Int
     let priceYen: Int
 
-    static func suggest(priceYen: Int, quantity: Int, minutesLeft: Int) -> Markdown? {
+    var review: String {
+        "\(minutesLeft) min to close | \(quantity) left | \(percent)% off | ¥\(priceYen)"
+    }
+
+    init?(priceYen: Int, quantity: Int, minutesLeft: Int) {
         guard priceYen > 0, priceYen <= Int.max / 100, quantity > 0, minutesLeft >= 0
         else { return nil }
 
-        let percent: Int
+        let rate: Int
         switch minutesLeft {
-        case ...60:  percent = quantity >= 5 ? 60 : 50
-        case ...150: percent = quantity >= 5 ? 45 : 35
-        default:     percent = quantity >= 5 ? 30 : 20
+        case ...60:  rate = quantity >= 5 ? 60 : 50
+        case ...150: rate = quantity >= 5 ? 45 : 35
+        default:     rate = quantity >= 5 ? 30 : 20
         }
 
-        // Truncate fractional yen only after multiplying by the retained percentage.
-        return Markdown(percent: percent, priceYen: priceYen * (100 - percent) / 100)
+        // Round down once, in whole yen. A free item needs manual review.
+        let ticket = priceYen * (100 - rate) / 100
+        guard ticket > 0 else { return nil }
+        self.minutesLeft = minutesLeft
+        self.quantity = quantity
+        self.percent = rate
+        self.priceYen = ticket
     }
 }
 
@@ -26,14 +37,21 @@ let cases: [(minutes: Int, units: Int, percent: Int, price: Int)] = [
 ]
 
 for row in cases {
-    let offer = Markdown.suggest(priceYen: 600, quantity: row.units, minutesLeft: row.minutes)
-    precondition(offer == Markdown(percent: row.percent, priceYen: row.price))
-    print("\(row.minutes) min | \(row.units) left | \(row.percent)% off | ¥\(row.price)")
+    guard let offer = Markdown(priceYen: 600, quantity: row.units, minutesLeft: row.minutes)
+    else { fatalError("Expected a valid offer at \(row.minutes) minutes") }
+    precondition(offer.percent == row.percent && offer.priceYen == row.price)
+    let inputs = "\(row.minutes) min to close | \(row.units) left"
+    precondition(offer.review == "\(inputs) | \(row.percent)% off | ¥\(row.price)")
+    if row.units == 5 && row.minutes <= 61 { print(offer.review) }
 }
 
-precondition(Markdown.suggest(priceYen: 350, quantity: 5, minutesLeft: 151)?.priceYen == 245)
-precondition(Markdown.suggest(priceYen: 599, quantity: 3, minutesLeft: 0)?.priceYen == 299)
-precondition(Markdown.suggest(priceYen: 600, quantity: 0, minutesLeft: 60) == nil)
-precondition(Markdown.suggest(priceYen: 600, quantity: 5, minutesLeft: -1) == nil)
-precondition(Markdown.suggest(priceYen: 0, quantity: 5, minutesLeft: 60) == nil)
-print("13 checks passed")
+let originalPrice = Int(Double(350) * (1.0 - Double(30) / 100.0))
+precondition(originalPrice == 244)
+precondition(Markdown(priceYen: 350, quantity: 5, minutesLeft: 151)?.priceYen == 245)
+precondition(Markdown(priceYen: 599, quantity: 3, minutesLeft: 0)?.priceYen == 299)
+precondition(Markdown(priceYen: 600, quantity: 0, minutesLeft: 60) == nil)
+precondition(Markdown(priceYen: 600, quantity: 5, minutesLeft: -1) == nil)
+for price in [0, 1, 2, Int.max] {
+    precondition(Markdown(priceYen: price, quantity: 5, minutesLeft: 60) == nil)
+}
+print("All pricing checks passed")
